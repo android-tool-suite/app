@@ -76,7 +76,7 @@ public final class HostCapabilityProviders {
         registrations.add(router.register(new AppProvider(actions), "host-activity:app", 100));
         registrations.add(router.register(new ClipboardProvider(context), "host-bundled:clipboard", 100));
         registrations.add(router.register(new FileImportProvider(actions), "host-bundled:file-import", 100));
-        registrations.add(router.register(new FileExportProvider(actions), "host-bundled:file-export", 100));
+        registrations.add(router.register(new FileExportProvider(context, actions), "host-bundled:file-export", 100));
         registrations.add(router.register(new NotificationProvider(context, actions), "host-bundled:notification", 100));
         return Collections.unmodifiableList(registrations);
     }
@@ -433,8 +433,11 @@ public final class HostCapabilityProviders {
     private static final class FileExportProvider extends Provider {
         private final HostActions actions;
 
-        FileExportProvider(HostActions actions) {
+        private final Context context;
+
+        FileExportProvider(Context context, HostActions actions) {
             super(GeneratedContract.Capabilities.FILE_EXPORT, GeneratedContract.Methods.FILE_EXPORT_SAVE);
+            this.context = context.getApplicationContext();
             this.actions = actions;
         }
 
@@ -460,6 +463,15 @@ public final class HostCapabilityProviders {
                     (int) StorageService.MAX_BLOB_BYTES
             );
             if (maxBytes < 1) throw CapabilityFailure.invalid("maxBytes must be positive");
+            String destination = call.payload.optString("destination", "picker");
+            if ("gallery".equals(destination)) {
+                GalleryExport.validate(call, fileName, mimeType);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    return GalleryExport.save(context, call, blobId, fileName, mimeType, maxBytes);
+                }
+            } else if (!"picker".equals(destination)) {
+                throw CapabilityFailure.invalid("Unknown export destination");
+            }
             long remaining = Math.max(1L, call.deadlineEpochMillis - System.currentTimeMillis());
             try {
                 return actions.saveFile(

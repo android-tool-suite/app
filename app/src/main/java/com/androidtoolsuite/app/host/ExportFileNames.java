@@ -5,7 +5,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /** Human-readable file identity; the archive's internal format and version are unchanged. */
-final class ExportFileNames {
+public final class ExportFileNames {
     static String dataBackup(String owner,Date createdAt,boolean debug) {
         String prefix = "android_tool_suite".equals(owner) || "android-tool-suite".equals(owner) ? "ATS" : safe(owner);
         return forBuild(prefix+"-data-"+timestamp(createdAt)+".atsbackup",debug);
@@ -13,7 +13,7 @@ final class ExportFileNames {
     static String pluginPackage(String owner,String version,boolean debug) {
         return forBuild(safe(owner)+"-v"+safe(version)+".atsplugin",debug);
     }
-    static String forBuild(String fileName,boolean debug) {
+    public static String forBuild(String fileName,boolean debug) {
         if (!debug) return fileName;
         int extension = fileName.lastIndexOf('.');
         String stem = extension > 0 ? fileName.substring(0,extension) : fileName;

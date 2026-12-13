@@ -2770,7 +2770,8 @@ public class MainActivity extends ComponentActivity implements HostServices, Hos
                 return "仅限你选择的 " + jsonArraySummary(scopes.optJSONArray("mimeTypes"), "文件类型");
             }
             if ("file.export".equals(permission.capabilityId)) {
-                return "仅保存 " + jsonArraySummary(scopes.optJSONArray("mimeTypes"), "声明的文件类型");
+                return "仅保存 " + jsonArraySummary(scopes.optJSONArray("mimeTypes"), "声明的文件类型")
+                        + (scopes.optBoolean("gallery") ? "，允许直接保存图片到相册" : "");
             }
             if ("notification".equals(permission.capabilityId)) {
                 return "仅使用 " + jsonArraySummary(scopes.optJSONArray("channels"), "声明的通知类别");

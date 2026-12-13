@@ -215,6 +215,8 @@ WebView 页面还必须使用宿主 `theme.css` 提供的 `--ats-type-*` 字号�
 
 `file.export` 不接受宿主路径或大块内联字节。插件先通过 `storage.blob.*` 将内容分块写入自身命名空间，再在用户手势中调用 `file.export.save`；宿主校验 Blob 摘要、大小和声明的 MIME scope 后打开系统“另存为”界面。选择器打开期间 Blob 若发生变化，导出失败且不会把新旧内容混写到目标文件。
 
+图片可在 `file.export` 的 `scopes` 中同时声明 `"gallery": true`、允许的 `mimeTypes` 和 `maxBytes`，在用户点击后向 `file.export.save` 传入 `"destination": "gallery"`。Android 10 及以上将扩展名及内容类型匹配的 PNG、JPEG 或 WebP 写入 `Pictures/Android Tool Suite`，成功结果带 `destination: "gallery"`。未指定目标、旧宿主或 Android 9 及以下仍使用系统文件选择器。插件不得指定相册路径。
+
 `network.request` 默认拒绝 `Authorization`、Cookie、Host、代理和连接级请求头。确需认证头的登录协议必须在网络 scope 的 `headers` 中逐项声明 `authorization` 或 `cookie`；声明参与权限指纹并显示在功能权限页。Host、`Proxy-Authorization` 与连接级请求头始终不可开放。
 
 ## 8. 安装、更新与回滚

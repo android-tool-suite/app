@@ -5,6 +5,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.provider.MediaStore;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -17,12 +19,68 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
+import java.io.ByteArrayOutputStream;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 public final class FileExportCapabilityInstrumentedTest {
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    public void galleryRequiresExplicitScopeAndPublishesOnlyVerifiedImages() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        CapabilityRouter router = new CapabilityRouter();
+        RecordingActions actions = new RecordingActions(router);
+        var registrations = HostCapabilityProviders.registerActivityCapabilities(context, actions, router);
+        var storage = PluginRuntime.get(context).storage();
+        var resolver = context.getContentResolver();
+        var images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        String id = "gallery-" + UUID.randomUUID();
+        String[] args = {id + "%"};
+        String selection = MediaStore.Images.Media.DISPLAY_NAME + " LIKE ?";
+        JSONObject payload = new JSONObject().put("destination", "gallery").put("blobId", id)
+                .put("fileName", id + ".png").put("mimeType", "image/png");
+        var plain = RuntimePluginManifest.parse(manifest());
+        var gallery = RuntimePluginManifest.parse(manifest().replace("\"mimeTypes\":", "\"gallery\":true,\"mimeTypes\":"));
+        try {
+            var denied = org.junit.Assert.assertThrows(ExecutionException.class, () ->
+                    router.invoke(plain, "test.file_export", id, "file.export.save", payload, true, 10000)
+                            .get(10, TimeUnit.SECONDS));
+            assertEquals("CAPABILITY_UNDECLARED", ((CapabilityFailure) denied.getCause()).code);
+            storage.importBlob("test.file_export", id, id, new byte[]{1,2,3});
+            org.junit.Assert.assertThrows(ExecutionException.class, () ->
+                    router.invoke(gallery, "test.file_export", id, "file.export.save", payload, true, 10000)
+                            .get(10, TimeUnit.SECONDS));
+            try (var cursor = resolver.query(images, null, selection, args, null)) {
+                assertEquals(0, cursor.getCount());
+            }
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, png);
+            storage.importBlob("test.file_export", id, id, png.toByteArray());
+            JSONObject saved = router.invoke(gallery, "test.file_export", id, "file.export.save",
+                    payload, true, 10000).get(10, TimeUnit.SECONDS);
+            assertEquals("gallery", saved.getString("destination"));
+            assertEquals(png.size(), saved.getLong("size"));
+            org.junit.Assert.assertNull(actions.blobId);
+            try (var cursor = resolver.query(images, new String[]{"relative_path", "is_pending", "_size"},
+                    selection, args, null)) {
+                assertEquals(1, cursor.getCount());
+                assertTrue(cursor.moveToFirst());
+                assertEquals("Pictures/Android Tool Suite/", cursor.getString(0));
+                assertEquals(0, cursor.getInt(1));
+                assertEquals(png.size(), cursor.getLong(2));
+            }
+        } finally {
+            resolver.delete(images, selection, args);
+            storage.closeSession(id);
+            storage.blobDelete("test.file_export", id);
+            for (var registration : registrations) registration.close();
+            router.close();
+        }
+    }
+
     @Test
     public void exportRequiresGestureAndDeclaredMimeScope() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();

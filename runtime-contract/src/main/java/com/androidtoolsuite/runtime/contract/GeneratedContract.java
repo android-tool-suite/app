@@ -224,7 +224,7 @@ public final class GeneratedContract {
             case "scheduler": return "允许插件按清单中的条件在后台执行任务。";
             case "network.request": return "访问插件声明的 HTTPS 域名和请求方式。";
             case "file.import": return "在你主动选择后读取符合类型和大小限制的文件。";
-            case "file.export": return "在你主动操作后，把插件生成的文件保存到你选择的位置。";
+            case "file.export": return "在你主动操作后保存文件，声明相册权限的插件还可将图片直接保存到相册。";
             case "system.logs": return "在你主动操作后，按插件声明的检索词读取近期系统日志中的匹配行。";
             case "clipboard": return "在你操作工具时读取或写入剪贴板内容。";
             case "notification": return "使用插件声明的通知类别显示或取消通知。";

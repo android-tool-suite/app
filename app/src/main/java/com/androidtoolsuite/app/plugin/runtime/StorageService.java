@@ -462,7 +462,7 @@ public final class StorageService implements AutoCloseable {
         }
     }
 
-    private static String hex(byte[] bytes) {
+    static String hex(byte[] bytes) {
         StringBuilder value = new StringBuilder(bytes.length * 2);
         for (byte item : bytes) value.append(String.format(Locale.ROOT, "%02x", item & 0xff));
         return value.toString();
